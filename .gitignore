@@ -1,0 +1,14 @@
+# raw & processed data — too large for GitHub, download/generate locally
+data/
+
+# keep only the small files needed to run the app
+!data/processed/
+!data/processed/network_data.json
+!data/processed/cuisine_nutrition_avg.csv
+!data/processed/ingredient_cuisine_matrix.csv
+!data/processed/technique_cuisine.csv
+
+# misc
+__pycache__/
+*.pyc
+.DS_Store
