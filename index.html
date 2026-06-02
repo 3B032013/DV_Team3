@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1880">
+  <title>DV Team 3 — Recipe Explorer</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      background: #f0f0f0;
+      min-width: 1880px;
+    }
+
+    /* ── Root layout ── */
+    #app {
+      display: flex;
+      flex-direction: row;
+      width: 1880px;
+      height: 100vh;
+      padding: 20px;
+      gap: 0;
+    }
+
+    .panel {
+      border: 1.5px solid #ccc;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Left panel (heatmap, 500px) ── */
+    #panel-left  { width: 500px; flex-shrink: 0; }
+
+    /* ── Middle panel (recipe list, flex fill) ── */
+    #panel-middle {
+      flex: 1;
+      border-left: none;
+      border-right: none;
+    }
+
+    /* ── Right panel (teammates, 660px) ── */
+    #panel-right { width: 660px; flex-shrink: 0; }
+
+    /* ── Panel header bar ── */
+    .panel-header {
+      padding: 8px 12px;
+      border-bottom: 1px solid #e8e8e8;
+      background: #fafafa;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .panel-header label { font-size: 12px; color: #555; }
+
+    select {
+      padding: 3px 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      background: white;
+    }
+
+    /* ── Heatmap scroll area ── */
+    #heatmap-wrapper {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+    }
+
+    #heatmap-container svg {
+  display: block;
+  margin: 0 auto;
+}
+
+    .heatmap-cell {
+      cursor: pointer;
+      transition: opacity 0.1s;
+    }
+    .heatmap-cell:hover { opacity: 0.7; }
+
+    /* ── Tooltip ── */
+    #tooltip {
+      position: fixed;
+      background: rgba(25, 25, 25, 0.88);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      line-height: 1.5;
+      pointer-events: none;
+      display: none;
+      z-index: 9999;
+      white-space: nowrap;
+    }
+
+    /* ── Color legend strip ── */
+    #legend {
+      padding: 6px 12px;
+      border-top: 1px solid #e8e8e8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    #legend span { font-size: 10px; color: #888; }
+
+    /* ── Middle panel — recipe info header ── */
+    #recipe-info {
+      padding: 10px 14px;
+      background: #f8f8f8;
+      border-bottom: 1px solid #e8e8e8;
+      flex-shrink: 0;
+    }
+
+    #recipe-info h3  { font-size: 14px; color: #222; font-weight: 600; }
+    #recipe-info .sub { font-size: 11px; color: #999; margin-top: 3px; }
+
+    /* ── Recipe list ── */
+    #recipe-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .recipe-card {
+      border: 1px solid #e4e4e4;
+      border-radius: 6px;
+      padding: 9px 12px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .recipe-card:hover {
+      background: #f0f6ff;
+      border-color: #6aadeb;
+    }
+
+    .recipe-card .rname {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .recipe-card .rmeta {
+      display: flex;
+      gap: 10px;
+      font-size: 11px;
+      color: #888;
+    }
+
+    /* ── Generic message / loading box ── */
+    .msg-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ccc;
+      font-size: 13px;
+      text-align: center;
+      gap: 8px;
+      padding: 24px;
+    }
+
+    .msg-box .big   { font-size: 36px; }
+    .msg-box .small { font-size: 11px; color: #ddd; margin-top: 4px; line-height: 1.6; }
+
+    .spinner {
+      width: 22px; height: 22px;
+      border: 3px solid #eee;
+      border-top-color: #6aadeb;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .list-footer {
+      font-size: 10px;
+      color: #bbb;
+      text-align: center;
+      padding: 6px 0 2px;
+    }
+
+    /* ── Right panel — teammate placeholders ── */
+    #panel-right { display: flex; flex-direction: column; }
+
+    .teammate-section {
+      flex: 1;
+      border-bottom: 1px solid #ebebeb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #c5c5c5;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+
+    .teammate-section:last-child { border-bottom: none; }
+  </style>
+</head>
+
+<body>
+<div id="tooltip"></div>
+
+<div id="app">
+
+  <!-- ══════════════ Left Panel: Heatmap ══════════════ -->
+  <div id="panel-left" class="panel">
+    <div class="panel-header">
+      <label>X Axis:</label>
+      <select id="x-axis-select">
+        <option value="cuisine">Cuisine</option>
+        <option value="technique">Technique</option>
+      </select>
+    </div>
+
+    <div id="heatmap-wrapper">
+      <div id="heatmap-container">
+        <div class="msg-box">
+          <div class="spinner"></div>
+          <div>Loading data…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Color legend -->
+    <div id="legend">
+      <span>Low</span>
+      <svg width="120" height="10">
+        <defs>
+          <linearGradient id="legendGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%"   stop-color="#ffffcc"/>
+            <stop offset="50%"  stop-color="#fd8d3c"/>
+            <stop offset="100%" stop-color="#800026"/>
+          </linearGradient>
+        </defs>
+        <rect width="120" height="10" fill="url(#legendGrad)" rx="2"/>
+      </svg>
+      <span>High (usage freq.)</span>
+    </div>
+  </div>
+
+  <!-- ══════════════ Middle Panel: Recipe List ══════════════ -->
+  <div id="panel-middle" class="panel">
+    <div id="recipe-info">
+      <h3 id="recipe-title">Recipe List</h3>
+      <div class="sub" id="recipe-sub">Click a cell on the left heatmap to explore recipes</div>
+    </div>
+
+    <div id="recipe-list">
+      <div class="msg-box">
+        <div class="big">◀</div>
+        <div>Click the heatmap</div>
+        <div class="small">Select a cell (X-axis × ingredient)<br>to browse matching recipes</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ Right Panel: Teammates ══════════════ -->
+  <div id="panel-right" class="panel">
+    <div class="teammate-section">A</div>
+    <div class="teammate-section">B</div>
+    <div class="teammate-section">B</div>
+    <div class="teammate-section">C</div>
+    <div class="teammate-section">D</div>
+    <div class="teammate-section">E</div>
+  </div>
+
+</div><!-- /#app -->
+
+
+<script>
+// ════════════════════════════════════════════════════════════════════════════
+//  Config
+// ════════════════════════════════════════════════════════════════════════════
+const CFG = {
+  TOP_INGR    : 40,    // Y-axis: top N ingredients by global usage count
+  MAX_RECIPES : 100,   // max recipes shown in the middle panel
+  CELL_H      : 18,    // cell height (px)
+};
+
+const FILES = {
+  cuisineIngr  : "data/processed/cuisine_ingredient_freq.csv",
+  techIngr     : "data/processed/ingredient_technique_freq.csv",
+  techCuisine  : "data/processed/technique_cuisine.csv",
+  recipesBase  : "data/processed/recipes_base.csv",   // fallback if app.py is not running
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+//  App state
+// ════════════════════════════════════════════════════════════════════════════
+const state = {
+  xMode        : "cuisine",
+  cuisineIngr  : [],
+  techIngr     : [],
+  techCuisine  : [],
+  selectedCell : null,   // { xVal, ingredient }
+  selectedRect : null,   // D3 selection of highlighted SVG rect
+  recipesCache : null,   // cached recipes_base rows after first load
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Helpers
+// ════════════════════════════════════════════════════════════════════════════
+const _canvas = document.createElement("canvas");
+const _ctx    = _canvas.getContext("2d");
+
+function maxTextWidth(labels, fontSize = 10, fontFamily = "Helvetica Neue, Arial, sans-serif") {
+  _ctx.font = `${fontSize}px ${fontFamily}`;
+  return Math.ceil(Math.max(...labels.map(l => _ctx.measureText(l).width)));
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Load base CSVs (small files only — not recipes_base)
+// ════════════════════════════════════════════════════════════════════════════
+async function loadBaseData() {
+  [state.cuisineIngr, state.techIngr, state.techCuisine] = await Promise.all([
+    d3.csv(FILES.cuisineIngr, row => ({
+      cuisine    : row.cuisine,
+      ingredient : row.ingredient,
+      count      : +row.count,
+      freq_pct   : +row.freq_pct,
+    })),
+    d3.csv(FILES.techIngr, row => ({
+      technique  : row.technique,
+      ingredient : row.ingredient,
+      count      : +row.count,
+      freq_pct   : +row.freq_pct,
+    })).catch(() => []),   // graceful fallback if file not found yet
+    d3.csv(FILES.techCuisine, row => ({
+      cuisine   : row.cuisine,
+      technique : row.technique,
+      count     : +row.count,
+      freq_pct  : +row.freq_pct,
+    })),
+  ]);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Heatmap — cuisine (X) × ingredient (Y)
+// ════════════════════════════════════════════════════════════════════════════
+function buildCuisineHeatmap() {
+  const wrap = d3.select("#heatmap-container").html("");
+  const data = state.cuisineIngr;
+
+  // Top N ingredients by global count across all cuisines
+  const ingrTotals = d3.rollup(data, v => d3.sum(v, d => d.count), d => d.ingredient);
+  const topIngredients = [...ingrTotals.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, CFG.TOP_INGR)
+    .map(([k]) => k);
+
+  const cuisines = [...new Set(data.map(d => d.cuisine))].sort();
+
+  // O(1) lookup: "cuisine|ingredient" → freq_pct
+  const lookup = new Map(data.map(d => [`${d.cuisine}|${d.ingredient}`, d.freq_pct]));
+
+  // Layout — left margin sized to the longest ingredient label + 8px gap
+  const labelW = maxTextWidth(topIngredients);
+  const margin = { top: 72, right: 12, bottom: 8, left: labelW + 8 };
+  const heatW  = 500 - margin.left - margin.right;
+  const cellW  = Math.max(12, Math.floor(heatW / cuisines.length));
+  const cellH  = CFG.CELL_H;
+  const svgW   = margin.left + margin.right + cellW * cuisines.length;
+  const svgH   = margin.top  + margin.bottom + cellH * topIngredients.length;
+
+  const svg = wrap.append("svg").attr("width", svgW).attr("height", svgH);
+  const g   = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+  // Scales
+  const xScale = d3.scaleBand()
+    .domain(cuisines)
+    .range([0, cellW * cuisines.length])
+    .padding(0.04);
+
+  const yScale = d3.scaleBand()
+    .domain(topIngredients)
+    .range([0, cellH * topIngredients.length])
+    .padding(0.04);
+
+  const maxFreq    = d3.max(data, d => d.freq_pct);
+  const colorScale = d3.scaleSequential(d3.interpolateYlOrRd).domain([0, maxFreq]);
+
+  // X axis — rotated cuisine labels
+  g.append("g")
+    .call(d3.axisTop(xScale).tickSize(0))
+    .call(ax => ax.select(".domain").remove())
+    .selectAll("text")
+      .attr("font-size", "9px")
+      .attr("transform", "rotate(-38)")
+      .attr("text-anchor", "start")
+      .attr("dx", "4px")
+      .attr("dy", "-4px");
+
+  // Y axis — ingredient labels
+  g.append("g")
+    .call(d3.axisLeft(yScale).tickSize(0))
+    .call(ax => ax.select(".domain").remove())
+    .selectAll("text")
+      .attr("font-size", "10px")
+      .attr("dx", "-6px");
+
+  // Cell data
+  const cellData = cuisines.flatMap(cuisine =>
+    topIngredients.map(ingredient => ({
+      cuisine,
+      ingredient,
+      freq_pct : lookup.get(`${cuisine}|${ingredient}`) ?? 0,
+    }))
+  );
+
+  const tooltip = document.getElementById("tooltip");
+
+  // Draw cells
+  g.selectAll(".heatmap-cell")
+    .data(cellData)
+    .join("rect")
+      .attr("class",  "heatmap-cell")
+      .attr("x",      d => xScale(d.cuisine))
+      .attr("y",      d => yScale(d.ingredient))
+      .attr("width",  xScale.bandwidth())
+      .attr("height", yScale.bandwidth())
+      .attr("rx", 2)
+      .attr("fill",         d => d.freq_pct > 0 ? colorScale(d.freq_pct) : "#f2f2f2")
+      .attr("stroke",       "white")
+      .attr("stroke-width", 0.5)
+      .on("mousemove", (event, d) => {
+        tooltip.style.display = "block";
+        tooltip.style.left    = (event.clientX + 14) + "px";
+        tooltip.style.top     = (event.clientY - 36) + "px";
+        tooltip.innerHTML =
+          `<b>${d.cuisine}</b> × <b>${d.ingredient}</b><br>` +
+          `Usage: ${(d.freq_pct * 100).toFixed(2)} %`;
+      })
+      .on("mouseleave", () => { tooltip.style.display = "none"; })
+      .on("click", function(event, d) {
+        // Deselect previous cell
+        if (state.selectedRect) {
+          state.selectedRect
+            .attr("stroke", "white")
+            .attr("stroke-width", 0.5);
+        }
+        // Highlight new
+        state.selectedRect = d3.select(this)
+          .attr("stroke", "#111")
+          .attr("stroke-width", 2.5);
+
+        state.selectedCell = { xVal: d.cuisine, ingredient: d.ingredient };
+        onCellClick(d.cuisine, d.ingredient, "cuisine");
+      });
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Heatmap — technique (X) × ingredient (Y)
+//  Data source: ingredient_technique_freq.csv (generated by preprocess.py Step 15)
+// ════════════════════════════════════════════════════════════════════════════
+function buildTechniqueHeatmap() {
+  const wrap = d3.select("#heatmap-container").html("");
+  const data = state.techIngr;
+
+  if (!data || data.length === 0) {
+    wrap.html(`
+      <div class="msg-box" style="min-height:300px;">
+        <div style="font-size:28px; color:#bbb;">!</div>
+        <div style="color:#aaa;">ingredient_technique_freq.csv not found</div>
+        <div class="small">Run preprocess.py first to generate this file</div>
+      </div>`);
+    return;
+  }
+
+  // Top N ingredients by global count
+  const ingrTotals = d3.rollup(data, v => d3.sum(v, d => d.count), d => d.ingredient);
+  const topIngredients = [...ingrTotals.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, CFG.TOP_INGR)
+    .map(([k]) => k);
+
+  const techniques = [...new Set(data.map(d => d.technique))].sort();
+
+  const lookup = new Map(data.map(d => [`${d.technique}|${d.ingredient}`, d.freq_pct]));
+
+  // Layout — left margin sized to the longest ingredient label + 8px gap
+  const labelW = maxTextWidth(topIngredients);
+  const margin = { top: 72, right: 12, bottom: 8, left: labelW + 8 };
+  const heatW  = 500 - margin.left - margin.right;
+  const cellW  = Math.max(10, Math.floor(heatW / techniques.length));
+  const cellH  = CFG.CELL_H;
+  const svgW   = margin.left + margin.right + cellW * techniques.length;
+  const svgH   = margin.top  + margin.bottom + cellH * topIngredients.length;
+
+  const svg = wrap.append("svg").attr("width", svgW).attr("height", svgH);
+  const g   = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+  const xScale = d3.scaleBand()
+    .domain(techniques)
+    .range([0, cellW * techniques.length])
+    .padding(0.04);
+
+  const yScale = d3.scaleBand()
+    .domain(topIngredients)
+    .range([0, cellH * topIngredients.length])
+    .padding(0.04);
+
+  const maxFreq    = d3.max(data, d => d.freq_pct);
+  const colorScale = d3.scaleSequential(d3.interpolatePuBuGn).domain([0, maxFreq]);
+
+  // X axis — technique labels, rotated
+  g.append("g")
+    .call(d3.axisTop(xScale).tickSize(0))
+    .call(ax => ax.select(".domain").remove())
+    .selectAll("text")
+      .attr("font-size", "8px")
+      .attr("transform", "rotate(-40)")
+      .attr("text-anchor", "start")
+      .attr("dx", "4px")
+      .attr("dy", "-4px");
+
+  // Y axis — ingredient labels
+  g.append("g")
+    .call(d3.axisLeft(yScale).tickSize(0))
+    .call(ax => ax.select(".domain").remove())
+    .selectAll("text")
+      .attr("font-size", "10px")
+      .attr("dx", "-6px");
+
+  const cellData = techniques.flatMap(technique =>
+    topIngredients.map(ingredient => ({
+      technique,
+      ingredient,
+      freq_pct : lookup.get(`${technique}|${ingredient}`) ?? 0,
+    }))
+  );
+
+  const tooltip = document.getElementById("tooltip");
+
+  g.selectAll(".heatmap-cell")
+    .data(cellData)
+    .join("rect")
+      .attr("class",  "heatmap-cell")
+      .attr("x",      d => xScale(d.technique))
+      .attr("y",      d => yScale(d.ingredient))
+      .attr("width",  xScale.bandwidth())
+      .attr("height", yScale.bandwidth())
+      .attr("rx", 2)
+      .attr("fill",         d => d.freq_pct > 0 ? colorScale(d.freq_pct) : "#f2f2f2")
+      .attr("stroke",       "white")
+      .attr("stroke-width", 0.5)
+      .on("mousemove", (event, d) => {
+        tooltip.style.display = "block";
+        tooltip.style.left    = (event.clientX + 14) + "px";
+        tooltip.style.top     = (event.clientY - 36) + "px";
+        tooltip.innerHTML =
+          `<b>${d.technique}</b> × <b>${d.ingredient}</b><br>` +
+          `Usage: ${(d.freq_pct * 100).toFixed(2)} %`;
+      })
+      .on("mouseleave", () => { tooltip.style.display = "none"; })
+      .on("click", function(event, d) {
+        if (state.selectedRect) {
+          state.selectedRect
+            .attr("stroke", "white")
+            .attr("stroke-width", 0.5);
+        }
+        state.selectedRect = d3.select(this)
+          .attr("stroke", "#111")
+          .attr("stroke-width", 2.5);
+
+        state.selectedCell = { xVal: d.technique, ingredient: d.ingredient };
+        onCellClick(d.technique, d.ingredient, "technique");
+      });
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Cell click handler — update middle panel title then load recipes
+// ════════════════════════════════════════════════════════════════════════════
+function onCellClick(xVal, ingredient, mode) {
+  document.getElementById("recipe-title").textContent =
+    `Recipes with "${ingredient}"`;
+  document.getElementById("recipe-sub").textContent =
+    `${mode === "cuisine" ? "Cuisine" : "Technique"}: ${xVal}`;
+
+  document.getElementById("recipe-list").innerHTML = `
+    <div class="msg-box">
+      <div class="spinner"></div>
+      <div style="color:#aaa;">Loading recipes…</div>
+      <div class="small">First load parses the full CSV — please wait</div>
+    </div>`;
+
+  // Let spinner render before heavy CSV parse
+  setTimeout(() => fetchRecipes(xVal, ingredient, mode), 30);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Fetch recipes via app.py API (fast — server filters the 131 MB CSV)
+//  Falls back to direct CSV parse if the server is not running.
+// ════════════════════════════════════════════════════════════════════════════
+async function fetchRecipes(xVal, ingredient, mode) {
+  const param = mode === "cuisine" ? `cuisine=${encodeURIComponent(xVal)}` : `technique=${encodeURIComponent(xVal)}`;
+  const url   = `/api/recipes?ingredient=${encodeURIComponent(ingredient)}&${param}&limit=${CFG.MAX_RECIPES}`;
+
+  try {
+    const res  = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    renderRecipes(data.recipes, xVal, ingredient);
+
+  } catch (err) {
+    // Server not running — fall back to client-side CSV (slow but works)
+    console.warn("API unavailable, falling back to CSV parse:", err.message);
+    await fetchRecipesCSV(xVal, ingredient, mode);
+  }
+}
+
+async function fetchRecipesCSV(xVal, ingredient, mode) {
+  try {
+    if (!state.recipesCache) {
+      state.recipesCache = await d3.csv(FILES.recipesBase, row => ({
+        id           : row.id,
+        name         : row.name,
+        cuisine      : row.cuisine,
+        minutes      : +row.minutes_clean || 0,
+        n_steps      : +row.n_steps || 0,
+        avg_rating   : row.avg_rating   ? +row.avg_rating   : null,
+        review_count : row.review_count ? +row.review_count : 0,
+        calories     : row.calories     ? +row.calories     : null,
+        ingredients  : row.ingredients_list || "",
+        techniques   : row.technique_list   || "",
+      }));
+    }
+
+    const filtered = state.recipesCache.filter(r => {
+      const matchX = mode === "cuisine"
+        ? r.cuisine === xVal
+        : r.techniques.includes(xVal);
+      return matchX && r.ingredients.includes(ingredient);
+    }).slice(0, CFG.MAX_RECIPES);
+
+    renderRecipes(filtered, xVal, ingredient);
+
+  } catch (err) {
+    document.getElementById("recipe-list").innerHTML = `
+      <div class="msg-box">
+        <div style="color:#e05555;">Load failed</div>
+        <div class="small">${err.message}</div>
+      </div>`;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Render recipe cards in the middle panel
+// ════════════════════════════════════════════════════════════════════════════
+function renderRecipes(recipes, xVal, ingredient) {
+  const listEl = document.getElementById("recipe-list");
+  listEl.innerHTML = "";
+
+  if (recipes.length === 0) {
+    listEl.innerHTML = `
+      <div class="msg-box">
+        <div class="big">🍽</div>
+        <div>No matching recipes found</div>
+        <div class="small">${xVal} × ${ingredient}</div>
+      </div>`;
+    return;
+  }
+
+  // Sort: rated first, then by rating desc
+  recipes.sort((a, b) => {
+    if (a.avg_rating == null && b.avg_rating == null) return 0;
+    if (a.avg_rating == null) return 1;
+    if (b.avg_rating == null) return -1;
+    return b.avg_rating - a.avg_rating;
+  });
+
+  const frag = document.createDocumentFragment();
+
+  for (const r of recipes) {
+    const card = document.createElement("div");
+    card.className = "recipe-card";
+
+    const ratingStr = r.avg_rating != null
+      ? `★ ${r.avg_rating.toFixed(1)}  (${r.review_count})`
+      : "No rating";
+    const calStr = r.calories != null ? `${Math.round(r.calories)} kcal` : "—";
+
+    card.innerHTML = `
+      <div class="rname" title="${r.name}">${r.name || "(unnamed)"}</div>
+      <div class="rmeta">
+        <span>${ratingStr}</span>
+        <span>⏱ ${r.minutes} min</span>
+        <span>🔥 ${calStr}</span>
+        <span>📋 ${r.n_steps} steps</span>
+      </div>`;
+
+    // Dispatch event — other panels can listen for recipe selection
+    card.addEventListener("click", () => {
+      document.dispatchEvent(new CustomEvent("recipeSelected", { detail: r }));
+    });
+
+    frag.appendChild(card);
+  }
+
+  listEl.appendChild(frag);
+
+  const footer = document.createElement("div");
+  footer.className = "list-footer";
+  footer.textContent =
+    `Showing ${recipes.length} result${recipes.length !== 1 ? "s" : ""}` +
+    (recipes.length >= CFG.MAX_RECIPES ? " (truncated — raise CFG.MAX_RECIPES for more)" : "");
+  listEl.appendChild(footer);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Bootstrap
+// ════════════════════════════════════════════════════════════════════════════
+(async function init() {
+  await loadBaseData();
+  buildCuisineHeatmap();
+
+  // Dropdown switch
+  document.getElementById("x-axis-select").addEventListener("change", e => {
+    state.xMode        = e.target.value;
+    state.selectedCell = null;
+    state.selectedRect = null;
+
+    state.xMode === "cuisine" ? buildCuisineHeatmap() : buildTechniqueHeatmap();
+
+    // Reset middle panel
+    document.getElementById("recipe-title").textContent = "Recipe List";
+    document.getElementById("recipe-sub").textContent   = "Click a cell on the left heatmap to explore recipes";
+    document.getElementById("recipe-list").innerHTML    = `
+      <div class="msg-box">
+        <div class="big">◀</div>
+        <div>Click the heatmap</div>
+      </div>`;
+  });
+
+  // Global recipe-selected event (right panel teammates can listen here)
+  document.addEventListener("recipeSelected", e => {
+    console.log("[recipeSelected]", e.detail);
+    // TODO: right-panel teammates listen here and update their own charts
+  });
+})();
+</script>
+</body>
+</html>

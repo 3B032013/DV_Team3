@@ -6,9 +6,10 @@ files:
   recipes_techniques.csv      - per-recipe cooking techniques (from PP_recipes)
   cuisine_ingredient_freq.csv - top ingredients per cuisine
   ingredient_cooccurrence.csv - ingredient pair co-occurrence counts per cuisine
-  seasoning_cooccurrence.csv  - seasoning pair co-occurrence counts per cuisine
-  cuisine_nutrition_avg.csv   - average macros per cuisine
-  ingredient_cuisine_matrix.csv - ingredient presence across cuisines (Q4, Q10)
+  seasoning_cooccurrence.csv      - seasoning pair co-occurrence counts per cuisine
+  cuisine_nutrition_avg.csv       - average macros per cuisine
+  ingredient_cuisine_matrix.csv   - ingredient presence across cuisines (Q4, Q10)
+  ingredient_technique_freq.csv   - ingredient frequency per cooking technique (heatmap X=technique)
 """
 
 import ast
@@ -334,6 +335,47 @@ if rare_rows:
     rare_combos = rare_combos.sort_values("mean_rating", ascending=False)
     rare_combos.to_csv(out("rare_combos_rated.csv"), index=False)
     print("  Saved rare_combos_rated.csv")
+
+# ── Step 15: ingredient_technique_freq.csv (heatmap X=烹飪方式) ───────────────
+print("Building ingredient × technique frequency …")
+# Limit to top_ingrs (已在 Step 10 定義，全域出現次數前 500 名) 以控制檔案大小
+ti_rows = []
+for _, row in base_known.iterrows():
+    techs = row["technique_list"]
+    if not isinstance(techs, list) or not techs:
+        continue
+    ingrs = {
+        i.lower().strip()
+        for i in row["ingredients_list"]
+        if i.lower().strip() in top_ingrs
+    }
+    for t in techs:
+        for ing in ingrs:
+            ti_rows.append({"technique": t, "ingredient": ing})
+
+if ti_rows:
+    ti_df = pd.DataFrame(ti_rows)
+
+    # count: 每個 (technique, ingredient) 組合出現在幾道食譜裡
+    ti_freq = (
+        ti_df.groupby(["technique", "ingredient"])
+        .size()
+        .reset_index(name="count")
+    )
+
+    # technique totals: 每個烹飪方式出現在幾道食譜裡（複用 Step 12 的 tech_rows）
+    tech_totals_global = (
+        pd.DataFrame(tech_rows)
+        .groupby("technique")
+        .size()
+        .reset_index(name="recipe_count")
+    )
+
+    ti_freq = ti_freq.merge(tech_totals_global, on="technique")
+    # freq_pct = 使用這個烹飪方式的食譜中，含有此食材的比例
+    ti_freq["freq_pct"] = ti_freq["count"] / ti_freq["recipe_count"]
+    ti_freq.to_csv(out("ingredient_technique_freq.csv"), index=False)
+    print(f"  Saved ingredient_technique_freq.csv ({len(ti_freq):,} rows)")
 
 # ── Done ───────────────────────────────────────────────────────────────────────
 print("\nAll done. Output files in:", OUT_DIR)
