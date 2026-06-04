@@ -77,7 +77,7 @@ def api_recipes():
     ingredient = request.args.get("ingredient", "").strip().lower()
     cuisine    = request.args.get("cuisine",    "").strip().lower()
     technique  = request.args.get("technique",  "").strip().lower()
-    limit      = min(int(request.args.get("limit", 100)), 500)
+    limit      = int(request.args.get("limit", 5000))
     sort_by    = request.args.get("sort", "rating")
 
     if not ingredient:

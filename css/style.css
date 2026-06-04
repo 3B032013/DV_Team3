@@ -1,0 +1,298 @@
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  background: #f0f0f0;
+  min-width: 1880px;
+}
+
+/* ── Root layout ── */
+#app {
+  display: flex;
+  flex-direction: row;
+  width: 1880px;
+  height: 100vh;
+  padding: 20px;
+  gap: 0;
+}
+
+.panel {
+  border: 1.5px solid #ccc;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Left panel (heatmap, 500px) ── */
+#panel-left  { width: 500px; flex-shrink: 0; }
+
+/* ── Middle panel (recipe list, flex fill) ── */
+#panel-middle {
+  flex: 1;
+  border-left: none;
+  border-right: none;
+}
+
+/* ── Right panel (teammates, 660px) ── */
+#panel-right { width: 660px; flex-shrink: 0; }
+
+/* ── Panel header bar ── */
+.panel-header {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e8e8e8;
+  background: #fafafa;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.panel-header label { font-size: 12px; color: #555; }
+
+select {
+  padding: 3px 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  background: white;
+}
+
+/* ── Heatmap scroll area ── */
+#heatmap-wrapper {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+}
+
+#heatmap-container svg {
+  display: block;
+  margin: 0 auto;
+}
+
+.heatmap-cell {
+  cursor: pointer;
+  transition: opacity 0.1s;
+}
+.heatmap-cell:hover { opacity: 0.7; }
+
+/* ── Tooltip ── */
+#tooltip {
+  position: fixed;
+  background: rgba(25, 25, 25, 0.88);
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 1.5;
+  pointer-events: none;
+  display: none;
+  z-index: 9999;
+  white-space: nowrap;
+}
+
+/* ── Color legend strip ── */
+#legend {
+  padding: 6px 12px;
+  border-top: 1px solid #e8e8e8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+#legend span { font-size: 10px; color: #888; }
+
+/* ── Middle panel — recipe info header ── */
+#recipe-info {
+  padding: 10px 14px;
+  background: #f8f8f8;
+  border-bottom: 1px solid #e8e8e8;
+  flex-shrink: 0;
+}
+
+#recipe-info h3  { font-size: 14px; color: #222; font-weight: 600; }
+#recipe-info .sub { font-size: 11px; color: #999; margin-top: 3px; }
+
+/* ── Glyph scatter plot container ── */
+#recipe-list {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+#scatter-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── Glyph legend strip ── */
+#glyph-legend {
+  padding: 5px 14px;
+  border-bottom: 1px solid #e8e8e8;
+  background: #fafafa;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: #666;
+}
+
+#glyph-legend .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#glyph-legend svg { flex-shrink: 0; overflow: visible; }
+
+/* ── Overlap panel ── */
+#overlap-panel {
+  position: fixed;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  min-width: 220px;
+  max-width: 300px;
+  max-height: 320px;
+  display: none;
+  flex-direction: column;
+  z-index: 10000;
+  overflow: hidden;
+}
+
+#overlap-panel .op-header {
+  padding: 6px 12px;
+  background: #f8f8f8;
+  border-bottom: 1px solid #eee;
+  font-size: 11px;
+  font-weight: 600;
+  color: #555;
+  flex-shrink: 0;
+}
+
+#overlap-panel .op-sort {
+  display: flex;
+  gap: 4px;
+  padding: 5px 8px;
+  border-bottom: 1px solid #eee;
+  background: #fafafa;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+#overlap-panel .op-sort-btn {
+  font-size: 10px;
+  padding: 2px 7px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  color: #555;
+  white-space: nowrap;
+  user-select: none;
+}
+
+#overlap-panel .op-sort-btn.active {
+  background: #1a6ebd;
+  color: #fff;
+  border-color: #1a6ebd;
+}
+
+#overlap-panel .op-list {
+  overflow-y: auto;
+  flex: 1;
+}
+
+#overlap-panel .op-item {
+  padding: 7px 12px;
+  font-size: 12px;
+  color: #222;
+  cursor: pointer;
+  border-bottom: 1px solid #f2f2f2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#overlap-panel .op-item:hover {
+  background: #f0f6ff;
+  color: #1a6ebd;
+}
+
+#overlap-panel .op-item .op-meta {
+  font-size: 10px;
+  color: #aaa;
+  margin-top: 1px;
+}
+
+/* ── Glyph tooltip ── */
+#glyph-tooltip {
+  position: fixed;
+  background: rgba(20, 20, 20, 0.9);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.7;
+  pointer-events: none;
+  display: none;
+  z-index: 9999;
+  white-space: nowrap;
+  max-width: 260px;
+}
+
+/* ── Generic message / loading box ── */
+.msg-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ccc;
+  font-size: 13px;
+  text-align: center;
+  gap: 8px;
+  padding: 24px;
+}
+
+.msg-box .big   { font-size: 36px; }
+.msg-box .small { font-size: 11px; color: #ddd; margin-top: 4px; line-height: 1.6; }
+
+.spinner {
+  width: 22px; height: 22px;
+  border: 3px solid #eee;
+  border-top-color: #6aadeb;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.list-footer {
+  font-size: 10px;
+  color: #bbb;
+  text-align: center;
+  padding: 6px 0 2px;
+}
+
+/* ── Right panel — teammate placeholders ── */
+#panel-right { display: flex; flex-direction: column; }
+
+.teammate-section {
+  flex: 1;
+  border-bottom: 1px solid #ebebeb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #c5c5c5;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.teammate-section:last-child { border-bottom: none; }

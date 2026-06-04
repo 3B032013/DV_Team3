@@ -5,219 +5,17 @@
   <meta name="viewport" content="width=1880">
   <title>DV Team 3 — Recipe Explorer</title>
   <script src="https://d3js.org/d3.v7.min.js"></script>
-  <style>
-    /* ── Reset ── */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Helvetica Neue', Arial, sans-serif;
-      background: #f0f0f0;
-      min-width: 1880px;
-    }
-
-    /* ── Root layout ── */
-    #app {
-      display: flex;
-      flex-direction: row;
-      width: 1880px;
-      height: 100vh;
-      padding: 20px;
-      gap: 0;
-    }
-
-    .panel {
-      border: 1.5px solid #ccc;
-      background: #fff;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    /* ── Left panel (heatmap, 500px) ── */
-    #panel-left  { width: 500px; flex-shrink: 0; }
-
-    /* ── Middle panel (recipe list, flex fill) ── */
-    #panel-middle {
-      flex: 1;
-      border-left: none;
-      border-right: none;
-    }
-
-    /* ── Right panel (teammates, 660px) ── */
-    #panel-right { width: 660px; flex-shrink: 0; }
-
-    /* ── Panel header bar ── */
-    .panel-header {
-      padding: 8px 12px;
-      border-bottom: 1px solid #e8e8e8;
-      background: #fafafa;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .panel-header label { font-size: 12px; color: #555; }
-
-    select {
-      padding: 3px 8px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      font-size: 12px;
-      cursor: pointer;
-      background: white;
-    }
-
-    /* ── Heatmap scroll area ── */
-    #heatmap-wrapper {
-      flex: 1;
-      overflow: auto;
-      position: relative;
-    }
-
-    #heatmap-container svg {
-  display: block;
-  margin: 0 auto;
-}
-
-    .heatmap-cell {
-      cursor: pointer;
-      transition: opacity 0.1s;
-    }
-    .heatmap-cell:hover { opacity: 0.7; }
-
-    /* ── Tooltip ── */
-    #tooltip {
-      position: fixed;
-      background: rgba(25, 25, 25, 0.88);
-      color: #fff;
-      padding: 6px 10px;
-      border-radius: 5px;
-      font-size: 12px;
-      line-height: 1.5;
-      pointer-events: none;
-      display: none;
-      z-index: 9999;
-      white-space: nowrap;
-    }
-
-    /* ── Color legend strip ── */
-    #legend {
-      padding: 6px 12px;
-      border-top: 1px solid #e8e8e8;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    #legend span { font-size: 10px; color: #888; }
-
-    /* ── Middle panel — recipe info header ── */
-    #recipe-info {
-      padding: 10px 14px;
-      background: #f8f8f8;
-      border-bottom: 1px solid #e8e8e8;
-      flex-shrink: 0;
-    }
-
-    #recipe-info h3  { font-size: 14px; color: #222; font-weight: 600; }
-    #recipe-info .sub { font-size: 11px; color: #999; margin-top: 3px; }
-
-    /* ── Recipe list ── */
-    #recipe-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .recipe-card {
-      border: 1px solid #e4e4e4;
-      border-radius: 6px;
-      padding: 9px 12px;
-      cursor: pointer;
-      transition: background 0.12s, border-color 0.12s;
-    }
-
-    .recipe-card:hover {
-      background: #f0f6ff;
-      border-color: #6aadeb;
-    }
-
-    .recipe-card .rname {
-      font-size: 13px;
-      font-weight: 600;
-      color: #1a1a1a;
-      margin-bottom: 4px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .recipe-card .rmeta {
-      display: flex;
-      gap: 10px;
-      font-size: 11px;
-      color: #888;
-    }
-
-    /* ── Generic message / loading box ── */
-    .msg-box {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: #ccc;
-      font-size: 13px;
-      text-align: center;
-      gap: 8px;
-      padding: 24px;
-    }
-
-    .msg-box .big   { font-size: 36px; }
-    .msg-box .small { font-size: 11px; color: #ddd; margin-top: 4px; line-height: 1.6; }
-
-    .spinner {
-      width: 22px; height: 22px;
-      border: 3px solid #eee;
-      border-top-color: #6aadeb;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .list-footer {
-      font-size: 10px;
-      color: #bbb;
-      text-align: center;
-      padding: 6px 0 2px;
-    }
-
-    /* ── Right panel — teammate placeholders ── */
-    #panel-right { display: flex; flex-direction: column; }
-
-    .teammate-section {
-      flex: 1;
-      border-bottom: 1px solid #ebebeb;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #c5c5c5;
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: 2px;
-    }
-
-    .teammate-section:last-child { border-bottom: none; }
-  </style>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
 <div id="tooltip"></div>
+<div id="glyph-tooltip"></div>
+<div id="overlap-panel">
+  <div class="op-header" id="overlap-panel-header"></div>
+  <div class="op-sort" id="overlap-panel-sort"></div>
+  <div class="op-list" id="overlap-panel-list"></div>
+</div>
 
 <div id="app">
 
@@ -257,11 +55,25 @@
     </div>
   </div>
 
-  <!-- ══════════════ Middle Panel: Recipe List ══════════════ -->
+  <!-- ══════════════ Middle Panel: Glyph Scatter Plot ══════════════ -->
   <div id="panel-middle" class="panel">
     <div id="recipe-info">
-      <h3 id="recipe-title">Recipe List</h3>
+      <h3 id="recipe-title">Recipe Explorer</h3>
       <div class="sub" id="recipe-sub">Click a cell on the left heatmap to explore recipes</div>
+    </div>
+
+    <!-- Glyph legend -->
+    <div id="glyph-legend">
+      <span style="font-weight:600; color:#444; margin-right:6px; white-space:nowrap;">Glyph:</span>
+      <svg id="legend-glyph-svg" width="34" height="34" style="flex-shrink:0; overflow:visible; display:block;"></svg>
+      <div style="display:flex; flex-direction:column; justify-content:center; gap:1px; margin-left:4px;">
+        <span style="font-size:10px; color:#e76f51; font-weight:600;">Calories</span>
+        <span style="font-size:10px; color:#6a9eda; font-weight:600;">Reviews</span>
+        <span style="font-size:10px; color:#2a9d8f; font-weight:600;">Ingredients</span>
+      </div>
+      <span style="margin-left:14px; font-weight:600; color:#444; white-space:nowrap;">Axes:</span>
+      <div class="legend-item"><span>X → Cook Time (log)</span></div>
+      <div class="legend-item"><span>Y → Avg Rating</span></div>
     </div>
 
     <div id="recipe-list">
@@ -292,7 +104,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 const CFG = {
   TOP_INGR    : 40,    // Y-axis: top N ingredients by global usage count
-  MAX_RECIPES : 100,   // max recipes shown in the middle panel
+  MAX_RECIPES : 5000,  // max recipes shown in the middle panel
   CELL_H      : 18,    // cell height (px)
 };
 
@@ -631,16 +443,17 @@ async function fetchRecipesCSV(xVal, ingredient, mode) {
   try {
     if (!state.recipesCache) {
       state.recipesCache = await d3.csv(FILES.recipesBase, row => ({
-        id           : row.id,
-        name         : row.name,
-        cuisine      : row.cuisine,
-        minutes      : +row.minutes_clean || 0,
-        n_steps      : +row.n_steps || 0,
-        avg_rating   : row.avg_rating   ? +row.avg_rating   : null,
-        review_count : row.review_count ? +row.review_count : 0,
-        calories     : row.calories     ? +row.calories     : null,
-        ingredients  : row.ingredients_list || "",
-        techniques   : row.technique_list   || "",
+        id            : row.id,
+        name          : row.name,
+        cuisine       : row.cuisine,
+        minutes       : +row.minutes_clean  || 0,
+        n_steps       : +row.n_steps        || 0,
+        n_ingredients : +row.n_ingredients  || 0,
+        avg_rating    : row.avg_rating   ? +row.avg_rating   : null,
+        review_count  : row.review_count ? +row.review_count : 0,
+        calories      : row.calories     ? +row.calories     : null,
+        ingredients   : row.ingredients_list || "",
+        techniques    : row.technique_list   || "",
       }));
     }
 
@@ -663,11 +476,143 @@ async function fetchRecipesCSV(xVal, ingredient, mode) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-//  Render recipe cards in the middle panel
+//  Shared helpers for scatter plot
+// ════════════════════════════════════════════════════════════════════════════
+function makeNorm(arr, useLog = false) {
+  const vals = arr.filter(v => v != null && isFinite(v) && v > 0);
+  if (vals.length === 0) return () => 0;
+  const lo = d3.min(vals);
+  const hi = d3.max(vals);
+  if (lo === hi) return () => 0.5;
+  if (useLog) {
+    const logLo = Math.log(lo), logHi = Math.log(hi);
+    return v => (v == null || v <= 0) ? 0 : Math.min(1, Math.max(0, (Math.log(v) - logLo) / (logHi - logLo)));
+  }
+  return v => (v == null) ? 0 : Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
+}
+
+function buildScatterBase(listEl, valid) {
+  listEl.innerHTML = "";
+  const containerW = listEl.clientWidth  || 600;
+  const containerH = listEl.clientHeight || 500;
+  const margin = { top: 20, right: 20, bottom: 30, left: 40 };
+  const innerW = containerW - margin.left - margin.right;
+  const innerH = containerH - margin.top  - margin.bottom;
+
+  const minutesExtent = d3.extent(valid, d => d.minutes);
+  const xScale = d3.scaleLog()
+    .domain([Math.max(1, minutesExtent[0]) / 1.4, minutesExtent[1] * 1.4])
+    .range([0, innerW]);
+
+  const yScale = d3.scaleLinear()
+    .domain([0.7, 5.3])
+    .range([innerH, 0]);
+
+  const svg = d3.select(listEl)
+    .append("svg")
+      .attr("id", "scatter-svg")
+      .attr("width", containerW)
+      .attr("height", containerH);
+
+  // Clip path so zoomed glyphs don't overflow axes
+  svg.append("defs").append("clipPath")
+    .attr("id", "plot-clip")
+    .append("rect")
+      .attr("width", innerW)
+      .attr("height", innerH);
+
+  const root = svg.append("g")
+    .attr("transform", `translate(${margin.left},${margin.top})`);
+
+  // No grid lines, no tick marks — just arrow axes with direction labels
+  function drawGrid() {}   // no-op (kept so attachZoom call signature stays the same)
+  function drawAxes() {}   // no-op
+
+  const arrowColor = "#bbb";
+
+  // X axis arrow (bottom) →
+  root.append("line")
+    .attr("x1", 0).attr("y1", innerH)
+    .attr("x2", innerW).attr("y2", innerH)
+    .attr("stroke", arrowColor).attr("stroke-width", 1.5)
+    .attr("marker-end", "url(#arrow)");
+
+  // Y axis arrow (left) ↑
+  root.append("line")
+    .attr("x1", 0).attr("y1", innerH)
+    .attr("x2", 0).attr("y2", 0)
+    .attr("stroke", arrowColor).attr("stroke-width", 1.5)
+    .attr("marker-end", "url(#arrow)");
+
+  // Arrow marker
+  svg.select("defs").append("marker")
+    .attr("id", "arrow")
+    .attr("viewBox", "0 0 10 10")
+    .attr("refX", 9).attr("refY", 5)
+    .attr("markerWidth", 6).attr("markerHeight", 6)
+    .attr("orient", "auto")
+    .append("path")
+      .attr("d", "M0,1 L9,5 L0,9 Z")
+      .attr("fill", arrowColor);
+
+  // X label: low end and high end
+  root.append("text")
+    .attr("x", 4).attr("y", innerH + 16)
+    .attr("font-size", "10px").attr("fill", "#aaa")
+    .text("Shorter cook time");
+  root.append("text")
+    .attr("x", innerW - 4).attr("y", innerH + 16)
+    .attr("text-anchor", "end").attr("font-size", "10px").attr("fill", "#aaa")
+    .text("Longer cook time →");
+
+  // Y label: low end and high end
+  root.append("text")
+    .attr("x", -8).attr("y", innerH - 4)
+    .attr("text-anchor", "end").attr("font-size", "10px").attr("fill", "#aaa")
+    .text("Low");
+  root.append("text")
+    .attr("x", -8).attr("y", 10)
+    .attr("text-anchor", "end").attr("font-size", "10px").attr("fill", "#aaa")
+    .text("High ↑");
+
+  // Zoom hint
+  root.append("text")
+    .attr("x", innerW).attr("y", -8)
+    .attr("text-anchor", "end").attr("font-size", "10px").attr("fill", "#ccc")
+    .text("scroll to zoom · drag to pan");
+
+  // Plot area (clipped)
+  const plotArea = root.append("g").attr("clip-path", "url(#plot-clip)");
+
+  return { svg, root, plotArea, xScale, yScale, innerW, innerH, drawGrid, drawAxes };
+}
+
+function attachZoom(svg, root, plotArea, xScale, yScale, innerW, innerH, drawGrid, drawAxes, onZoom) {
+  const zoom = d3.zoom()
+    .scaleExtent([0.5, 40])
+    .translateExtent([[-innerW, -innerH], [2 * innerW, 2 * innerH]])
+    .on("zoom", (event) => {
+      const t = event.transform;
+      const newX = t.rescaleX(xScale);
+      const newY = t.rescaleY(yScale);
+      drawGrid(newX, newY);
+      drawAxes(newX, newY);
+      onZoom(newX, newY);
+    });
+
+  svg.call(zoom);
+
+  // Reset on double-click
+  svg.on("dblclick.zoom", () => {
+    svg.transition().duration(400).call(zoom.transform, d3.zoomIdentity);
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Glyph scatter plot
 // ════════════════════════════════════════════════════════════════════════════
 function renderRecipes(recipes, xVal, ingredient) {
   const listEl = document.getElementById("recipe-list");
-  listEl.innerHTML = "";
 
   if (recipes.length === 0) {
     listEl.innerHTML = `
@@ -679,50 +624,333 @@ function renderRecipes(recipes, xVal, ingredient) {
     return;
   }
 
-  // Sort: rated first, then by rating desc
-  recipes.sort((a, b) => {
-    if (a.avg_rating == null && b.avg_rating == null) return 0;
-    if (a.avg_rating == null) return 1;
-    if (b.avg_rating == null) return -1;
-    return b.avg_rating - a.avg_rating;
-  });
+  const OVERVIEW_SAMPLE = 2000;
+  const isOverview = (xVal === "all");
 
-  const frag = document.createDocumentFragment();
+  let valid = recipes.filter(r =>
+    r.avg_rating != null && r.minutes != null && r.minutes > 0
+  );
+  const noAxis = recipes.length - valid.length;
 
-  for (const r of recipes) {
-    const card = document.createElement("div");
-    card.className = "recipe-card";
-
-    const ratingStr = r.avg_rating != null
-      ? `★ ${r.avg_rating.toFixed(1)}  (${r.review_count})`
-      : "No rating";
-    const calStr = r.calories != null ? `${Math.round(r.calories)} kcal` : "—";
-
-    card.innerHTML = `
-      <div class="rname" title="${r.name}">${r.name || "(unnamed)"}</div>
-      <div class="rmeta">
-        <span>${ratingStr}</span>
-        <span>⏱ ${r.minutes} min</span>
-        <span>🔥 ${calStr}</span>
-        <span>📋 ${r.n_steps} steps</span>
-      </div>`;
-
-    // Dispatch event — other panels can listen for recipe selection
-    card.addEventListener("click", () => {
-      document.dispatchEvent(new CustomEvent("recipeSelected", { detail: r }));
-    });
-
-    frag.appendChild(card);
+  // Sample for overview to keep SVG renderable
+  if (isOverview && valid.length > OVERVIEW_SAMPLE) {
+    const step = Math.floor(valid.length / OVERVIEW_SAMPLE);
+    valid = valid.filter((_, i) => i % step === 0).slice(0, OVERVIEW_SAMPLE);
   }
 
-  listEl.appendChild(frag);
+  const { svg, root, plotArea, xScale, yScale, innerW, innerH, drawGrid, drawAxes } =
+    buildScatterBase(listEl, valid);
 
-  const footer = document.createElement("div");
-  footer.className = "list-footer";
-  footer.textContent =
-    `Showing ${recipes.length} result${recipes.length !== 1 ? "s" : ""}` +
-    (recipes.length >= CFG.MAX_RECIPES ? " (truncated — raise CFG.MAX_RECIPES for more)" : "");
-  listEl.appendChild(footer);
+  // ── Glyph config ──
+  const R_MIN = 5, R_MAX = 20;
+  const normCal  = makeNorm(recipes.map(r => r.calories),      true);
+  const normRev  = makeNorm(recipes.map(r => r.review_count),  true);
+  const normIngr = makeNorm(recipes.map(r => r.n_ingredients), false);
+
+  function petalR(norm) { return R_MIN + norm * (R_MAX - R_MIN); }
+
+  function petalPath(startDeg, endDeg, r) {
+    const arc = d3.arc()
+      .innerRadius(0).outerRadius(r)
+      .startAngle((startDeg - 90) * Math.PI / 180)
+      .endAngle(  (endDeg   - 90) * Math.PI / 180);
+    return arc();
+  }
+
+  const PETALS = [
+    [ -60,  60, "#e76f51", d => normCal(d.calories)],
+    [  60, 180, "#6a9eda", d => normRev(d.review_count)],
+    [ 180, 300, "#2a9d8f", d => normIngr(d.n_ingredients)],
+  ];
+
+  const tip        = document.getElementById("glyph-tooltip");
+  const opPanel    = document.getElementById("overlap-panel");
+  const opHeader   = document.getElementById("overlap-panel-header");
+  const opList     = document.getElementById("overlap-panel-list");
+
+  let currentX = xScale, currentY = yScale;
+  const OVERLAP_R_PX = R_MAX + 4;
+
+  function glyphPos(d) {
+    return { x: currentX(d.minutes), y: currentY(d.avg_rating) };
+  }
+
+  function findOverlapping(d0) {
+    const p0 = glyphPos(d0);
+    return valid.filter(d => Math.hypot(glyphPos(d).x - p0.x, glyphPos(d).y - p0.y) < OVERLAP_R_PX);
+  }
+
+  // overlapCount recomputed whenever zoom changes
+  const overlapCount = new Map();
+
+  function recomputeOverlapCount() {
+    valid.forEach(d => overlapCount.set(d.id, findOverlapping(d).length));
+    glyphG && glyphG.each(function(d) {
+      d3.select(this).select(".overlap-badge text").text(overlapCount.get(d.id));
+    });
+  }
+
+  function closePanel() {
+    opPanel.style.display = "none";
+  }
+
+  const opSort = document.getElementById("overlap-panel-sort");
+
+  const SORT_FIELDS = [
+    { key: "name",         label: "Name",     fmt: d => d.name || "" },
+    { key: "avg_rating",   label: "★ Rating",  fmt: d => d.avg_rating ?? -Infinity },
+    { key: "minutes",      label: "⏱ Time",    fmt: d => d.minutes ?? Infinity },
+    { key: "calories",     label: "🔥 Cal",    fmt: d => d.calories ?? Infinity },
+    { key: "review_count", label: "💬 Reviews", fmt: d => d.review_count ?? -Infinity },
+    { key: "n_ingredients",label: "🥕 Ingr.",  fmt: d => d.n_ingredients ?? Infinity },
+  ];
+
+  let panelData = [];
+  // sortOrders: Map of key → "asc" | "desc", insertion order = priority
+  let sortOrders = new Map();
+
+  function renderPanelList() {
+    opList.innerHTML = "";
+    let rows = [...panelData];
+
+    if (sortOrders.size > 0) {
+      const keys = [...sortOrders.keys()];
+      rows.sort((a, b) => {
+        for (const key of keys) {
+          const field = SORT_FIELDS.find(f => f.key === key);
+          const va = field.fmt(a), vb = field.fmt(b);
+          let cmp = typeof va === "string" ? va.localeCompare(vb) : va - vb;
+          if (sortOrders.get(key) === "desc") cmp = -cmp;
+          if (cmp !== 0) return cmp;
+        }
+        return 0;
+      });
+    }
+
+    rows.forEach(r => {
+      const item = document.createElement("div");
+      item.className = "op-item";
+      const minStr  = r.minutes       != null ? `${r.minutes} min`               : "—";
+      const calStr  = r.calories      != null ? `${Math.round(r.calories)} kcal` : "—";
+      const revStr  = r.review_count  != null ? r.review_count.toLocaleString()  : "—";
+      const ingrStr = r.n_ingredients != null ? `${r.n_ingredients} ingr.`       : "—";
+      item.innerHTML =
+        `<div>${r.name || "(unnamed)"}</div>` +
+        `<div class="op-meta">★ ${r.avg_rating?.toFixed(2) ?? "—"} &nbsp;⏱ ${minStr} &nbsp;🔥 ${calStr} &nbsp;💬 ${revStr} &nbsp;🥕 ${ingrStr}</div>`;
+      item.addEventListener("click", () => {
+        document.dispatchEvent(new CustomEvent("recipeSelected", { detail: r }));
+        closePanel();
+      });
+      opList.appendChild(item);
+    });
+  }
+
+  function renderSortBar() {
+    opSort.innerHTML = "";
+    SORT_FIELDS.forEach(f => {
+      const state = sortOrders.get(f.key);  // "asc" | "desc" | undefined
+      const btn = document.createElement("button");
+      btn.className = "op-sort-btn" + (state ? " active" : "");
+      btn.textContent = state === "asc"  ? `${f.label} ↑`
+                      : state === "desc" ? `${f.label} ↓`
+                      : f.label;
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        if (!state) {
+          sortOrders.set(f.key, "asc");       // 1st click → asc
+        } else if (state === "asc") {
+          sortOrders.set(f.key, "desc");      // 2nd click → desc
+        } else {
+          sortOrders.delete(f.key);           // 3rd click → remove
+        }
+        renderSortBar();
+        renderPanelList();
+      });
+      opSort.appendChild(btn);
+    });
+  }
+
+  function showOverlapPanel(event, overlapping) {
+    panelData = overlapping;
+    sortOrders = new Map();
+
+    opHeader.textContent = `${overlapping.length} recipes at this position`;
+    renderSortBar();
+    renderPanelList();
+
+    // Position panel near click, keep inside viewport
+    const pw = 300, ph = Math.min(380, overlapping.length * 52 + 80);
+    let left = event.clientX + 14;
+    let top  = event.clientY - 10;
+    if (left + pw > window.innerWidth  - 8) left = event.clientX - pw - 14;
+    if (top  + ph > window.innerHeight - 8) top  = event.clientY - ph + 10;
+    opPanel.style.left    = left + "px";
+    opPanel.style.top     = top  + "px";
+    opPanel.style.display = "flex";
+  }
+
+  const glyphG = plotArea.selectAll(".glyph")
+    .data(valid)
+    .join("g")
+      .attr("class", "glyph")
+      .attr("data-id", d => d.id)
+      .attr("transform", d => `translate(${xScale(d.minutes)},${yScale(d.avg_rating)})`)
+      .style("cursor", "pointer");
+
+  PETALS.forEach(([startDeg, endDeg, fill, getNorm]) => {
+    glyphG.append("path")
+      .attr("d", d => petalPath(startDeg, endDeg, petalR(getNorm(d))))
+      .attr("fill", fill)
+      .attr("fill-opacity", 0.82)
+      .attr("stroke", "#fff")
+      .attr("stroke-width", 0.8);
+  });
+
+  // ── Overlap badge (hidden until hover) ──
+  glyphG.append("g")
+    .attr("class", "overlap-badge")
+    .attr("transform", `translate(${R_MAX - 4}, ${-R_MAX + 4})`)
+    .style("display", "none")
+    .call(bg => {
+      bg.append("circle")
+        .attr("r", 7).attr("fill", "#e05555")
+        .attr("stroke", "#fff").attr("stroke-width", 1);
+      bg.append("text")
+        .attr("text-anchor", "middle").attr("dy", "0.35em")
+        .attr("font-size", "7px").attr("font-weight", "700").attr("fill", "#fff");
+    });
+
+  glyphG.append("circle")
+    .attr("r", R_MAX + 2)
+    .attr("fill", "transparent")
+    .on("mousemove", (event, d) => {
+      const cnt     = overlapCount.get(d.id);
+      const calStr  = d.calories      != null ? `${Math.round(d.calories)} kcal` : "—";
+      const minStr  = d.minutes       != null ? `${d.minutes} min`               : "—";
+      const ingrStr = d.n_ingredients != null ? `${d.n_ingredients} ingr.`       : "—";
+      const revStr  = d.review_count  != null ? d.review_count.toLocaleString()  : "—";
+      if (cnt > 1)
+        d3.select(event.currentTarget.parentNode).select(".overlap-badge").style("display", null);
+      tip.style.display = "block";
+      tip.style.left = (event.clientX + 14) + "px";
+      tip.style.top  = (event.clientY - 10) + "px";
+      tip.innerHTML  =
+        `<b>${d.name || "(unnamed)"}</b><br>` +
+        `★ ${d.avg_rating?.toFixed(2) ?? "—"} &nbsp;⏱ ${minStr}<br>` +
+        `🔥 ${calStr} &nbsp;💬 ${revStr} reviews &nbsp;🥕 ${ingrStr}` +
+        (cnt > 1 ? `<br><span style="color:#f4a261;">⚠ ${cnt} recipes here — click to list</span>` : "");
+    })
+    .on("mouseleave", (event) => {
+      d3.select(event.currentTarget.parentNode).select(".overlap-badge").style("display", "none");
+      tip.style.display = "none";
+    })
+    .on("click", (event, d) => {
+      event.stopPropagation();
+      tip.style.display = "none";
+      const overlapping = findOverlapping(d);
+      if (overlapping.length > 1) {
+        showOverlapPanel(event, overlapping);
+      } else {
+        closePanel();
+        document.dispatchEvent(new CustomEvent("recipeSelected", { detail: d }));
+      }
+    });
+
+  // Click outside closes panel
+  document.addEventListener("click", e => {
+    if (!opPanel.contains(e.target)) closePanel();
+  });
+
+  // Initial overlap count
+  recomputeOverlapCount();
+
+  // Count badge
+  root.append("text")
+    .attr("x", 0).attr("y", -10)
+    .attr("font-size", "11px").attr("fill", "#aaa")
+    .text(isOverview
+      ? `Showing ${valid.length.toLocaleString()} sampled glyphs — click heatmap to filter`
+      : `${valid.length} recipes` + (noAxis > 0 ? ` (${noAxis} hidden — no rating/time)` : ""));
+
+  attachZoom(svg, root, plotArea, xScale, yScale, innerW, innerH, drawGrid, drawAxes,
+    (newX, newY) => {
+      currentX = newX;
+      currentY = newY;
+      closePanel();
+      glyphG.attr("transform", d => `translate(${newX(d.minutes)},${newY(d.avg_rating)})`);
+      recomputeOverlapCount();
+    }
+  );
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Load all recipes for the initial scatter plot (no filter)
+// ════════════════════════════════════════════════════════════════════════════
+async function loadAllRecipes() {
+  document.getElementById("recipe-list").innerHTML = `
+    <div class="msg-box">
+      <div class="spinner"></div>
+      <div style="color:#aaa;">Loading all recipes…</div>
+    </div>`;
+  document.getElementById("recipe-title").textContent = "All Recipes";
+  document.getElementById("recipe-sub").textContent   = "Showing all data — click heatmap to filter";
+
+  try {
+    // Use a large limit to get as much data as possible via API
+    // We need all records so we fetch without cuisine/technique filters — use CSV fallback directly
+    if (!state.recipesCache) {
+      state.recipesCache = await d3.csv(FILES.recipesBase, row => ({
+        id            : row.id,
+        name          : row.name,
+        cuisine       : row.cuisine,
+        minutes       : +row.minutes_clean  || 0,
+        n_steps       : +row.n_steps        || 0,
+        n_ingredients : +row.n_ingredients  || 0,
+        avg_rating    : row.avg_rating   ? +row.avg_rating   : null,
+        review_count  : row.review_count ? +row.review_count : 0,
+        calories      : row.calories     ? +row.calories     : null,
+        ingredients   : row.ingredients_list || "",
+        techniques    : row.technique_list   || "",
+      }));
+    }
+    renderRecipes(state.recipesCache, "all", "all");
+  } catch (err) {
+    document.getElementById("recipe-list").innerHTML = `
+      <div class="msg-box">
+        <div style="color:#e05555;">Failed to load recipes</div>
+        <div class="small">${err.message}</div>
+      </div>`;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Legend glyph — drawn with same arc logic as renderRecipes (full radius)
+// ════════════════════════════════════════════════════════════════════════════
+function buildLegendGlyph() {
+  const R = 20;
+  const LEGEND_PETALS = [
+    [ -60,  60, "#e76f51", "Calories",    -46,  -8, "end"   ],  // left
+    [  60, 180, "#6a9eda", "Reviews",      46,  -8, "start" ],  // right-top
+    [ 180, 300, "#2a9d8f", "Ingredients",  46,  20, "start" ],  // right-bottom
+  ];
+
+  const arc = d3.arc().innerRadius(0).outerRadius(R);
+
+  const svg = d3.select("#legend-glyph-svg");
+  const cx = 17, cy = 17;
+  const g = svg.append("g").attr("transform", `translate(${cx},${cy})`);
+
+  LEGEND_PETALS.forEach(([startDeg, endDeg, fill]) => {
+    g.append("path")
+      .attr("d", arc({
+        startAngle: (startDeg - 90) * Math.PI / 180,
+        endAngle:   (endDeg   - 90) * Math.PI / 180,
+      }))
+      .attr("fill", fill)
+      .attr("fill-opacity", 0.85)
+      .attr("stroke", "#fff")
+      .attr("stroke-width", 0.8);
+  });
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -731,6 +959,8 @@ function renderRecipes(recipes, xVal, ingredient) {
 (async function init() {
   await loadBaseData();
   buildCuisineHeatmap();
+  buildLegendGlyph();
+  loadAllRecipes();
 
   // Dropdown switch
   document.getElementById("x-axis-select").addEventListener("change", e => {
@@ -740,14 +970,14 @@ function renderRecipes(recipes, xVal, ingredient) {
 
     state.xMode === "cuisine" ? buildCuisineHeatmap() : buildTechniqueHeatmap();
 
-    // Reset middle panel
-    document.getElementById("recipe-title").textContent = "Recipe List";
-    document.getElementById("recipe-sub").textContent   = "Click a cell on the left heatmap to explore recipes";
-    document.getElementById("recipe-list").innerHTML    = `
-      <div class="msg-box">
-        <div class="big">◀</div>
-        <div>Click the heatmap</div>
-      </div>`;
+    // Reset middle panel to overview dot plot
+    if (state.recipesCache) {
+      document.getElementById("recipe-title").textContent = "All Recipes";
+      document.getElementById("recipe-sub").textContent   = "Showing all data — click heatmap to filter";
+      renderRecipes(state.recipesCache, "all", "all");
+    } else {
+      loadAllRecipes();
+    }
   });
 
   // Global recipe-selected event (right panel teammates can listen here)
