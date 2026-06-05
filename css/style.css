@@ -189,6 +189,36 @@ select {
   flex-shrink: 0;
 }
 
+#overlap-panel .op-diet {
+  display: flex;
+  gap: 4px;
+  padding: 5px 8px;
+  border-bottom: 1px solid #eee;
+  background: #fff;
+  flex-shrink: 0;
+}
+
+#overlap-panel .op-diet-btn {
+  font-size: 10px;
+  padding: 2px 8px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  color: #555;
+  white-space: nowrap;
+  user-select: none;
+}
+
+#overlap-panel .op-diet-btn.active {
+  color: #fff;
+  border-color: transparent;
+}
+
+#overlap-panel .op-diet-btn.vegan.active    { background: #4caf50; }
+#overlap-panel .op-diet-btn.vegetarian.active { background: #c9a800; }
+#overlap-panel .op-diet-btn.meat.active     { background: #a0785a; }
+
 #overlap-panel .op-sort {
   display: flex;
   gap: 4px;

@@ -13,6 +13,7 @@
 <div id="glyph-tooltip"></div>
 <div id="overlap-panel">
   <div class="op-header" id="overlap-panel-header"></div>
+  <div class="op-diet" id="overlap-panel-diet"></div>
   <div class="op-sort" id="overlap-panel-sort"></div>
   <div class="op-list" id="overlap-panel-list"></div>
 </div>
@@ -55,21 +56,48 @@
 
   <div id="panel-middle" class="panel">
     <div id="recipe-info">
-      <h3 id="recipe-title">Recipe Explorer</h3>
-      <div class="sub" id="recipe-sub">Click a cell on the left heatmap to explore recipes</div>
+      <div style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;">
+        <h3 id="recipe-title">Recipe Explorer</h3>
+        <div class="sub" id="recipe-sub">Click a cell on the left heatmap to explore recipes</div>
+      </div>
     </div>
 
     <div id="glyph-legend">
-      <span style="font-weight:600; color:#444; margin-right:6px; white-space:nowrap;">Glyph:</span>
-      <svg id="legend-glyph-svg" width="34" height="34" style="flex-shrink:0; overflow:visible; display:block;"></svg>
-      <div style="display:flex; flex-direction:column; justify-content:center; gap:1px; margin-left:4px;">
-        <span style="font-size:10px; color:#e76f51; font-weight:600;">Calories</span>
-        <span style="font-size:10px; color:#6a9eda; font-weight:600;">Reviews</span>
-        <span style="font-size:10px; color:#2a9d8f; font-weight:600;">Ingredients</span>
+      <!-- Petals group -->
+      <div style="display:flex; flex-direction:column; gap:2px;">
+        <span style="font-size:9px; font-weight:700; color:#999; letter-spacing:.05em; text-transform:uppercase;">Petals</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <svg id="legend-glyph-svg" width="34" height="34" style="flex-shrink:0; overflow:visible; display:block;"></svg>
+          <div style="display:flex; flex-direction:column; gap:1px;">
+            <span style="font-size:10px; color:#e76f51; font-weight:600;">■ Calories</span>
+            <span style="font-size:10px; color:#6a9eda; font-weight:600;">■ Reviews</span>
+            <span style="font-size:10px; color:#9b72cf; font-weight:600;">■ Ingredients</span>
+          </div>
+        </div>
       </div>
-      <span style="margin-left:14px; font-weight:600; color:#444; white-space:nowrap;">Axes:</span>
-      <div class="legend-item"><span>X → Cook Time (log)</span></div>
-      <div class="legend-item"><span>Y → Avg Rating</span></div>
+
+      <div style="width:1px; background:#e0e0e0; align-self:stretch; margin: 0 10px;"></div>
+
+      <!-- Center dot group -->
+      <div style="display:flex; flex-direction:column; gap:2px;">
+        <span style="font-size:9px; font-weight:700; color:#999; letter-spacing:.05em; text-transform:uppercase;">Center dot</span>
+        <div style="display:flex; flex-direction:column; gap:1px;">
+          <span style="font-size:10px; color:#4caf50; font-weight:600;">● Vegan</span>
+          <span style="font-size:10px; color:#c9a800; font-weight:600;">● Vegetarian</span>
+          <span style="font-size:10px; color:#a0785a; font-weight:600;">● Meat / Other</span>
+        </div>
+      </div>
+
+      <div style="width:1px; background:#e0e0e0; align-self:stretch; margin: 0 10px;"></div>
+
+      <!-- Axes group -->
+      <div style="display:flex; flex-direction:column; gap:2px;">
+        <span style="font-size:9px; font-weight:700; color:#999; letter-spacing:.05em; text-transform:uppercase;">Axes</span>
+        <div style="display:flex; flex-direction:column; gap:1px;">
+          <span style="font-size:10px; color:#666;">X → Cook Time (log)</span>
+          <span style="font-size:10px; color:#666;">Y → Avg Rating</span>
+        </div>
+      </div>
     </div>
 
     <div id="recipe-list">
@@ -103,7 +131,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 const CFG = {
   TOP_INGR    : 40,    // Y-axis: top N ingredients by global usage count
-  MAX_RECIPES : 5000,  // max recipes shown in the middle panel
+  MAX_RECIPES : 1000,  // max recipes shown in the middle panel
   CELL_H      : 18,    // cell height (px)
 };
 
@@ -437,6 +465,9 @@ async function fetchRecipesCSV(xVal, ingredient, mode) {
         avg_rating    : row.avg_rating   ? +row.avg_rating   : null,
         review_count  : row.review_count ? +row.review_count : 0,
         calories      : row.calories     ? +row.calories     : null,
+        is_vegan      : row.is_vegan      === "True",
+        is_vegetarian : row.is_vegetarian === "True",
+        has_meat      : row.has_meat      === "True",
         ingredients   : row.ingredients_list || "",
         techniques    : row.technique_list   || "",
       }));
@@ -587,7 +618,7 @@ function renderRecipes(recipes, xVal, ingredient) {
     return;
   }
 
-  const OVERVIEW_SAMPLE = 2000;
+  const OVERVIEW_SAMPLE = 5000;
   const isOverview = (xVal === "all");
 
   let valid = recipes.filter(r => r.avg_rating != null && r.minutes != null && r.minutes > 0);
@@ -618,7 +649,7 @@ function renderRecipes(recipes, xVal, ingredient) {
   const PETALS = [
     [ -60,  60, "#e76f51", d => normCal(d.calories)],
     [  60, 180, "#6a9eda", d => normRev(d.review_count)],
-    [ 180, 300, "#2a9d8f", d => normIngr(d.n_ingredients)],
+    [ 180, 300, "#9b72cf", d => normIngr(d.n_ingredients)],
   ];
 
   const tip      = document.getElementById("glyph-tooltip");
@@ -662,10 +693,41 @@ function renderRecipes(recipes, xVal, ingredient) {
 
   let panelData = [];
   let sortOrders = new Map();
+  let dietFilter = null;  // null | "vegan" | "vegetarian" | "meat"
+
+  const opDiet = document.getElementById("overlap-panel-diet");
+
+  const DIET_FILTERS = [
+    { key: "vegan",       label: "● Vegan",       cls: "vegan",       test: r => r.is_vegan },
+    { key: "vegetarian",  label: "● Vegetarian",   cls: "vegetarian",  test: r => r.is_vegetarian && !r.is_vegan },
+    { key: "meat",        label: "● Meat / Other", cls: "meat",        test: r => !r.is_vegetarian },
+  ];
+
+  function renderDietBar() {
+    opDiet.innerHTML = "";
+    DIET_FILTERS.forEach(f => {
+      const btn = document.createElement("button");
+      btn.className = "op-diet-btn " + f.cls + (dietFilter === f.key ? " active" : "");
+      btn.textContent = f.label;
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        dietFilter = (dietFilter === f.key) ? null : f.key;
+        renderDietBar();
+        renderPanelList();
+      });
+      opDiet.appendChild(btn);
+    });
+  }
 
   function renderPanelList() {
     opList.innerHTML = "";
     let rows = [...panelData];
+
+    // Apply diet filter
+    if (dietFilter) {
+      const f = DIET_FILTERS.find(f => f.key === dietFilter);
+      rows = rows.filter(f.test);
+    }
 
     if (sortOrders.size > 0) {
       const keys = [...sortOrders.keys()];
@@ -688,8 +750,14 @@ function renderRecipes(recipes, xVal, ingredient) {
       const calStr  = r.calories      != null ? `${Math.round(r.calories)} kcal` : "—";
       const revStr  = r.review_count  != null ? r.review_count.toLocaleString()  : "—";
       const ingrStr = r.n_ingredients != null ? `${r.n_ingredients} ingr.`       : "—";
+      const dietDot = r.is_vegan      ? '<span style="color:#4caf50;font-weight:700;">● Vegan</span>'
+                   : r.is_vegetarian ? '<span style="color:#c9a800;font-weight:700;">● Vegetarian</span>'
+                   :                   '<span style="color:#a0785a;font-weight:700;">● Meat</span>';
       item.innerHTML =
-        `<div>${r.name || "(unnamed)"}</div>` +
+        `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">` +
+          `<span style="overflow:hidden;text-overflow:ellipsis;">${r.name || "(unnamed)"}</span>` +
+          `<span style="font-size:10px;flex-shrink:0;">${dietDot}</span>` +
+        `</div>` +
         `<div class="op-meta">★ ${r.avg_rating?.toFixed(2) ?? "—"} &nbsp;⏱ ${minStr} &nbsp;🔥 ${calStr} &nbsp;💬 ${revStr} &nbsp;🥕 ${ingrStr}</div>`;
       item.addEventListener("click", () => {
         document.dispatchEvent(new CustomEvent("recipeSelected", { detail: r }));
@@ -727,7 +795,9 @@ function renderRecipes(recipes, xVal, ingredient) {
   function showOverlapPanel(event, overlapping) {
     panelData = overlapping;
     sortOrders = new Map();
+    dietFilter = null;
     opHeader.textContent = `${overlapping.length} recipes at this position`;
+    renderDietBar();
     renderSortBar();
     renderPanelList();
 
@@ -757,6 +827,14 @@ function renderRecipes(recipes, xVal, ingredient) {
       .attr("stroke", "#fff")
       .attr("stroke-width", 0.8);
   });
+
+  // ── Diet type center dot ──
+  // 🟢 green = vegan, 🟡 yellow = vegetarian, 🟤 brown = meat/other
+  glyphG.append("circle")
+    .attr("r", 4)
+    .attr("fill", d => d.is_vegan ? "#4caf50" : d.is_vegetarian ? "#f5c842" : "#a0785a")
+    .attr("stroke", "#fff")
+    .attr("stroke-width", 1);
 
   glyphG.append("g")
     .attr("class", "overlap-badge")
@@ -850,6 +928,9 @@ async function loadAllRecipes() {
         avg_rating    : row.avg_rating   ? +row.avg_rating   : null,
         review_count  : row.review_count ? +row.review_count : 0,
         calories      : row.calories     ? +row.calories     : null,
+        is_vegan      : row.is_vegan      === "True",
+        is_vegetarian : row.is_vegetarian === "True",
+        has_meat      : row.has_meat      === "True",
         ingredients   : row.ingredients_list || "",
         techniques    : row.technique_list   || "",
       }));
@@ -872,7 +953,7 @@ function buildLegendGlyph() {
   const LEGEND_PETALS = [
     [ -60,  60, "#e76f51" ],
     [  60, 180, "#6a9eda" ],
-    [ 180, 300, "#2a9d8f" ],
+    [ 180, 300, "#9b72cf" ],
   ];
 
   const arc = d3.arc().innerRadius(0).outerRadius(R);

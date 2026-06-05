@@ -37,6 +37,7 @@ def get_recipes_df() -> pd.DataFrame:
                 "minutes_clean", "n_steps", "n_ingredients",
                 "avg_rating", "review_count",
                 "calories", "protein", "carbs", "total_fat",
+                "is_vegan", "is_vegetarian", "has_meat",
                 "ingredients_list", "technique_list",
             ],
             dtype={"id": str},
@@ -97,7 +98,7 @@ def api_recipes():
     ingredient = request.args.get("ingredient", "").strip().lower()
     cuisine    = request.args.get("cuisine",    "").strip().lower()
     technique  = request.args.get("technique",  "").strip().lower()
-    limit      = int(request.args.get("limit", 5000))
+    limit      = int(request.args.get("limit", 1000))
     sort_by    = request.args.get("sort", "rating")
 
     if not ingredient:
@@ -141,6 +142,9 @@ def api_recipes():
             "protein"      : None if pd.isna(row["protein"])        else round(float(row["protein"]), 1),
             "carbs"        : None if pd.isna(row["carbs"])          else round(float(row["carbs"]), 1),
             "total_fat"    : None if pd.isna(row["total_fat"])      else round(float(row["total_fat"]), 1),
+            "is_vegan"     : bool(row["is_vegan"]),
+            "is_vegetarian": bool(row["is_vegetarian"]),
+            "has_meat"     : bool(row["has_meat"]),
             "ingredients"  : row["ingredients_list"] if pd.notna(row["ingredients_list"]) else "",
         }
         for _, row in result.iterrows()
