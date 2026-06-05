@@ -4,16 +4,16 @@
 body {
   font-family: 'Helvetica Neue', Arial, sans-serif;
   background: #f0f0f0;
-  min-width: 1880px;
+  min-width: 1535px;
 }
 
 /* ── Root layout ── */
 #app {
   display: flex;
   flex-direction: row;
-  width: 1880px;
+  width: 1535px;
   height: 100vh;
-  padding: 20px;
+  padding: 10px;
   gap: 0;
 }
 
@@ -25,18 +25,31 @@ body {
   overflow: hidden;
 }
 
-/* ── Left panel (heatmap, 500px) ── */
-#panel-left  { width: 500px; flex-shrink: 0; }
+/* ── Left panel (heatmap, slightly optimized to 420px) ── */
+#panel-left  { 
+  width: 510px; 
+  flex-shrink: 0; 
+}
 
-/* ── Middle panel (recipe list, flex fill) ── */
+/* ── Middle panel (recipe list, perfectly scaled) ── */
 #panel-middle {
-  flex: 1;
+  flex: 1;               /* Will dynamically compute to exactly 540px */
   border-left: none;
   border-right: none;
 }
 
-/* ── Right panel (teammates, 660px) ── */
-#panel-right { width: 660px; flex-shrink: 0; }
+/* ── Right panel (details, locked at 400px for comfortable reading) ── */
+#panel-right { 
+  width: 330px;          
+  min-width: 330px;      
+  max-width: 360px;      
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 1px solid #e8e8e8;
+  background: #fff;
+}
 
 /* ── Panel header bar ── */
 .panel-header {
@@ -280,19 +293,164 @@ select {
   padding: 6px 0 2px;
 }
 
-/* ── Right panel — teammate placeholders ── */
-#panel-right { display: flex; flex-direction: column; }
-
-.teammate-section {
+/* ── Right Panel ── */
+#rp-empty {
   flex: 1;
-  border-bottom: 1px solid #ebebeb;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+
+#rp-content {
+  display: none;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+#rp-header {
+  padding: 10px 12px 9px;
+  border-bottom: 1px solid #f0f0f0;
+  flex-shrink: 0;
+}
+
+#rp-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #222;
+  line-height: 1.4;
+  margin-bottom: 3px;
+}
+
+#rp-sub {
+  font-size: 11px;
+  color: #999;
+}
+
+#rp-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 12px 16px;
+}
+
+.rp-sec {
+  font-size: 10px;
+  font-weight: 600;
+  color: #bbb;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  margin: 11px 0 6px;
+}
+
+.rp-pills {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 2px;
+}
+
+.rp-pill {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: #666;
+  background: #f5f5f5;
+  border: 0.5px solid #e0e0e0;
+  border-radius: 20px;
+  padding: 3px 8px;
+}
+
+.rp-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.rp-tag {
+  font-size: 10px;
+  color: #666;
+  background: #f5f5f5;
+  border: 0.5px solid #e0e0e0;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+.rp-tag.hi {
+  color: #185FA5;
+  background: #E6F1FB;
+  border-color: #85B7EB;
+}
+
+/* Flowchart */
+.rp-flow { display: flex; flex-direction: column; }
+
+.rp-step-row { display: flex; align-items: flex-start; gap: 8px; }
+
+.rp-step-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.rp-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c5c5c5;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  border: 1.5px solid;
 }
 
-.teammate-section:last-child { border-bottom: none; }
+.rp-circle.s  { background:#E1F5EE; border-color:#1D9E75; color:#04342C; }
+.rp-circle.m  { background:#E6F1FB; border-color:#378ADD; color:#042C53; }
+.rp-circle.k  { background:#FAEEDA; border-color:#EF9F27; color:#412402; }
+.rp-circle.e  { background:#EEEDFE; border-color:#7F77DD; color:#26215C; }
+
+.rp-connector { width: 2px; height: 20px; background: #e5e5e5; }
+
+.rp-step-text { padding-top: 4px; flex: 1; }
+.rp-step-text strong { font-size: 11px; font-weight: 600; color: #333; display: block; margin-bottom: 2px; }
+.rp-step-text span    { font-size: 10px; color: #999; line-height: 1.45; display: block; }
+
+/* Reviews */
+.rp-review {
+  border-top: 0.5px solid #f0f0f0;
+  padding: 8px 0;
+}
+.rp-review:first-child { border-top: none; }
+
+.rp-rev-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.rp-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #E6F1FB;
+  color: #185FA5;
+  font-size: 9px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rp-rev-name  { font-size: 11px; font-weight: 600; color: #333; flex: 1; }
+.rp-rev-stars { font-size: 10px; color: #f4a261; }
+.rp-rev-date  { font-size: 10px; color: #bbb; }
+.rp-rev-text  { font-size: 11px; color: #888; line-height: 1.5; }
+
+.rp-no-reviews { font-size: 11px; color: #bbb; padding: 8px 0; }
