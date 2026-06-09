@@ -19,8 +19,9 @@ Download the following files from Kaggle and place them under /data/:
 
 How to run
 ----------
-Step 1: python app.py             (start the server)
-Step 2: Open http://localhost:8080 in your browser
+Step 1: python preprocess.py
+Step 2: python app.py             (start the server)
+Step 3: Open http://localhost:8080 in your browser
 
 Optional:
   python app.py --port 5000       (use a different port)
